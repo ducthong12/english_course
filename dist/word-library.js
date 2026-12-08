@@ -48,7 +48,7 @@ function openLexicon(packId = "") {
       )
       .join("") +
     "</select></label>" +
-    (pack
+    (pack?.example
       ? '<p class="rule">Ví dụ theo chủ đề · ' +
         escapeHTML(pack.example) +
         "</p>"
@@ -66,9 +66,6 @@ function openLexicon(packId = "") {
         (!q || foldText(w[0] + " " + w[1]).includes(q)),
     );
   }
-  function key(w) {
-    return "lex-" + w[0].toLowerCase().replace(/[^a-z0-9]/g, "_");
-  }
   function draw() {
     const found = filtered(),
       size = 18,
@@ -79,7 +76,8 @@ function openLexicon(packId = "") {
     $("#lexStats").textContent =
       found.length +
       " từ · " +
-      found.filter((w) => state.completed.includes(key(w))).length +
+      found.filter((w) => state.completed.includes(vocabularyKey(w[0])))
+        .length +
       " từ đã ôn đúng";
     const visible = found.slice(page * size, page * size + size);
     $("#lexResults").innerHTML =
@@ -96,7 +94,9 @@ function openLexicon(packId = "") {
             escapeHTML(posNames[w[4]] || w[4]) +
             "</small><p>" +
             escapeHTML(w[1]) +
-            '</p></div><button class="subtle" data-word="' +
+            "</p>" +
+            (w[5] ? '<small lang="en">' + escapeHTML(w[5]) + "</small>" : "") +
+            '</div><button class="subtle" data-word="' +
             i +
             '" aria-label="Nghe ' +
             escapeHTML(w[0]) +
@@ -113,7 +113,8 @@ function openLexicon(packId = "") {
         save.className = "subtle";
         save.textContent = "＋";
         save.setAttribute("aria-label", "Lưu " + visible[i][0]);
-        save.onclick = () => openWordNote(visible[i][0], pack?.example || "");
+        save.onclick = () =>
+          openWordNote(visible[i][0], visible[i][5] || pack?.example || "");
         row.append(save);
       });
     $("#pages").innerHTML =
@@ -156,7 +157,9 @@ function openLexicon(packId = "") {
   };
   $("#reviseWords").onclick = () => {
     const found = filtered(),
-      fresh = found.filter((w) => !state.completed.includes(key(w))),
+      fresh = found.filter(
+        (w) => !state.completed.includes(vocabularyKey(w[0])),
+      ),
       deck = shuffled(fresh.length ? fresh : found).slice(0, 10);
     let i = 0;
     function next() {
@@ -196,9 +199,11 @@ function openLexicon(packId = "") {
             }
             passed = true;
             try {
-              await save({ completed: [key(w)] });
+              await save({ completed: [vocabularyKey(w[0])] });
               if (!b.isConnected) return;
-              feedback("Đúng rồi. " + w[0] + " · " + w[1]);
+              feedback(
+                "Đúng rồi. " + w[0] + " · " + w[1] + (w[5] ? "\n" + w[5] : ""),
+              );
               const n = document.createElement("button");
               n.className = "primary";
               n.textContent =
@@ -236,6 +241,14 @@ function openWordPacks() {
   actions.innerHTML =
     '<button class="secondary" id="myNotebook">Sổ tay & từ đến hạn</button><button class="secondary" id="wordGames">Trò chơi ôn tập</button>';
   $("#packList").before(actions);
+  const search = document.createElement("input");
+  search.type = "search";
+  search.id = "packSearch";
+  search.placeholder = "Tên bộ, từ hoặc nghĩa tiếng Việt";
+  const label = document.createElement("label");
+  label.className = "field";
+  label.append("Tìm bộ từ", search);
+  actions.before(label);
   $("#myNotebook").onclick = openNotebook;
   $("#wordGames").onclick = openPracticeGames;
   $("#allVocabulary").onclick = () => openLexicon();
@@ -243,29 +256,41 @@ function openWordPacks() {
   $("#lessonVocabulary").onclick = () => openShelf("vocab");
   function draw() {
     const band = $("#packBand").value;
-    $("#packList").innerHTML = window.wordPacks
-      .filter((p) => !band || p.level === band)
-      .map(
-        (p) =>
-          '<button class="libItem lessonItem" data-pack="' +
-          p.id +
-          '"><span><strong>' +
-          escapeHTML(p.title) +
-          "</strong><small>" +
-          p.level +
-          " · " +
-          p.entries.length +
-          " từ/cụm từ · " +
-          p.entries.filter((w) => state.completed.includes(vocabularyKey(w[0])))
-            .length +
-          " đã ôn đúng</small></span><b>›</b></button>",
-      )
-      .join("");
+    const query = foldText(search.value);
+    $("#packList").innerHTML =
+      window.wordPacks
+        .filter((p) => !band || p.level === band)
+        .filter(
+          (p) =>
+            !query ||
+            foldText(p.title).includes(query) ||
+            p.entries.some(([word, meaning]) =>
+              foldText(word + " " + meaning).includes(query),
+            ),
+        )
+        .map(
+          (p) =>
+            '<button class="libItem lessonItem" data-pack="' +
+            p.id +
+            '"><span><strong>' +
+            escapeHTML(p.title) +
+            "</strong><small>" +
+            p.level +
+            " · " +
+            p.entries.length +
+            " từ/cụm từ · " +
+            p.entries.filter((w) =>
+              state.completed.includes(vocabularyKey(w[0])),
+            ).length +
+            " đã ôn đúng</small></span><b>›</b></button>",
+        )
+        .join("") || "<p>Thử tìm từ khác hoặc chọn tất cả trình độ.</p>";
     $("#packList")
       .querySelectorAll("[data-pack]")
       .forEach((b) => (b.onclick = () => openLexicon(b.dataset.pack)));
   }
   $("#packBand").onchange = draw;
+  search.oninput = draw;
   draw();
 }
 function openWordFlashcards(words, back) {
@@ -286,6 +311,7 @@ function openWordFlashcards(words, back) {
       escapeHTML(w[3] || "") +
       '</small><button class="secondary" id="flashHear">▶ Nghe phát âm</button><button class="primary" id="revealWord">Xem nghĩa</button><div id="wordMeaning" hidden class="rule">' +
       escapeHTML(w[1]) +
+      (w[5] ? '<p lang="en">' + escapeHTML(w[5]) + "</p>" : "") +
       '</div><div class="actionRow"><button class="secondary" id="flashPrev" ' +
       (!index ? "disabled" : "") +
       '>Trước</button><button class="secondary" id="flashNext">' +

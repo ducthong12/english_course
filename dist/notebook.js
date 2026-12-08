@@ -60,7 +60,13 @@ function interactiveTranscript(text) {
     )
     .join("");
 }
-function openWordNote(word, context = "", targetCourse = level) {
+function openWordNote(
+  word,
+  context = "",
+  targetCourse = level,
+  savedNote,
+  onSaved,
+) {
   stopStudyAudio();
   const existing = document.querySelector("#wordNote");
   existing?.close();
@@ -78,8 +84,10 @@ function openWordNote(word, context = "", targetCourse = level) {
     '</small><label class="field">Nghĩa tiếng Việt<input id="noteMeaning" required maxlength="500"></label><label class="field">Câu ngữ cảnh<textarea id="noteContext" maxlength="2000"></textarea></label><div class="actionRow"><button class="secondary" type="button" id="noteHear">▶ Nghe từ</button><button class="primary" id="noteSave">Lưu vào sổ tay</button></div><p id="noteStatus" role="status"></p></form>';
   document.body.append(d);
   d.showModal();
-  d.querySelector("#noteMeaning").value = row?.[1] || "";
-  d.querySelector("#noteContext").value = context;
+  d.querySelector("#noteMeaning").value = savedNote?.meaning ?? row?.[1] ?? "";
+  d.querySelector("#noteContext").value = savedNote
+    ? context
+    : context || row?.[5] || "";
   d.querySelector(".close").onclick = () => d.close();
   d.addEventListener("close", () => {
     window.speechSynthesis?.cancel();
@@ -114,6 +122,7 @@ function openWordNote(word, context = "", targetCourse = level) {
       if (!entry.meaning) throw Error("Hãy nhập nghĩa của từ.");
       if (accounts.viewerId !== who) throw Error("Tài khoản đã thay đổi.");
       await accounts.save(course, { drafts: { [key]: JSON.stringify(entry) } });
+      if (d.isConnected && accounts.viewerId === who) onSaved?.(entry);
       if (d.isConnected)
         d.querySelector("#noteStatus").textContent =
           "Đã lưu từ và ngữ cảnh. Bạn có thể ôn trong Sổ tay.";
@@ -152,28 +161,42 @@ async function openNotebook() {
       accounts.viewerId !== who
     )
       return;
-    const now = Date.now(),
-      due = entries.filter((w) => w.due <= now);
-    container.innerHTML =
-      "<p>" +
-      entries.length +
-      " từ đã lưu · " +
-      due.length +
-      ' từ đến hạn ôn</p><div class="toolsRow"><button id="reviewDue" class="primary" ' +
-      (!due.length ? "disabled" : "") +
-      '>Ôn từ đến hạn</button><button id="allNotes" class="secondary" ' +
-      (!entries.length ? "disabled" : "") +
-      '>Lật toàn bộ sổ tay</button></div><label class="field">Tìm trong sổ tay<input type="search" id="noteSearch"></label><div class="lessonList" id="notes"></div>';
+    container.innerHTML = `
+      <div class="toolsRow"><label class="field">Tìm trong sổ tay<input type="search" id="noteSearch" placeholder="Từ, nghĩa hoặc câu ngữ cảnh"></label>
+      <label class="field">Lộ trình<select id="noteCourse"><option value="">Tất cả lộ trình</option>${notebookLevels
+        .filter((k) => entries.some((w) => w.course === k))
+        .map((k) => `<option value="${k}">${labels[k]}</option>`)
+        .join("")}</select></label></div>
+      <div class="notebookPractice"><p role="status" id="noteCount"></p><div class="toolsRow">
+      <button id="reviewDue" class="primary">Ôn từ đến hạn</button><button id="writeNotes" class="secondary">Tự viết từ</button>
+      <button id="allNotes" class="secondary">Lật thẻ</button></div></div><div class="lessonList" id="notes"></div>`;
     function draw() {
       const q = foldText($("#noteSearch").value);
+      const course = $("#noteCourse").value,
+        now = Date.now();
+      const visible = entries
+        .filter(
+          (w) =>
+            (!course || w.course === course) &&
+            foldText([w.word, w.meaning, w.context].join(" ")).includes(q),
+        )
+        .sort((a, b) => a.due - b.due);
+      const due = visible.filter((w) => w.due <= now);
+      const words = visible.map((w) => [w.word, w.meaning, labels[w.course]]);
+      $("#noteCount").textContent =
+        visible.length + " từ · " + due.length + " từ đến hạn ôn";
+      $("#reviewDue").disabled = !due.length;
+      $("#allNotes").disabled = $("#writeNotes").disabled = !words.length;
+      $("#reviewDue").onclick = () => reviewNotebook(due);
+      $("#allNotes").onclick = () => openWordFlashcards(words, openNotebook);
+      $("#writeNotes").onclick = () =>
+        wordGame("recall", shuffled(words).slice(0, 8));
       $("#notes").innerHTML =
-        entries
-          .filter((w) => foldText(w.word + " " + w.meaning).includes(q))
-          .sort((a, b) => a.due - b.due)
+        visible
           .map(
             (w, i) =>
               '<button class="libItem" data-note="' +
-              entries.indexOf(w) +
+              i +
               '"><strong>' +
               escapeHTML(w.word) +
               " · " +
@@ -195,21 +218,19 @@ async function openNotebook() {
         .forEach(
           (b) =>
             (b.onclick = () => {
-              const w = entries[Number(b.dataset.note)];
-              openWordNote(w.word, w.context, w.course);
+              const w = visible[Number(b.dataset.note)];
+              openWordNote(w.word, w.context, w.course, w, (entry) => {
+                Object.assign(w, entry);
+                draw();
+              });
             }),
         );
     }
-    $("#noteSearch").oninput = draw;
-    $("#reviewDue").onclick = () => reviewNotebook(due);
-    $("#allNotes").onclick = () =>
-      openWordFlashcards(
-        entries.map((w) => [w.word, w.meaning, labels[w.course], "", ""]),
-        openNotebook,
-      );
+    $("#noteSearch").oninput = $("#noteCourse").onchange = draw;
     draw();
   } catch (e) {
-    if (container.isConnected) container.textContent = e.message;
+    if (marker.isConnected && accounts.viewerId === who)
+      container.textContent = e.message;
   }
 }
 function nextWordReview(prior, remembered, now = Date.now()) {

@@ -60,7 +60,7 @@ Tiến độ được tính theo từng bài trong năm kỹ năng. Mỗi lộ t
 
 Kho từ có 3.895 đầu mục khác nhau, gồm 782 A1, 756 A2, 1.202 B1 và 1.155 B2. Mỗi từ có nghĩa tiếng Việt, IPA và từ loại. Nguồn và giấy phép nằm ở dist/word-source/README.md. Kho thẻ hình có 96 từ thuộc tám chủ đề, kèm âm thanh và ba cách luyện. Thẻ từ của hai nhóm trẻ em có hình minh họa.
 
-Ngữ pháp có 57 chủ điểm và 285 câu mới. Mỗi bài nhỏ gồm hai câu luyện trong cùng chủ điểm, có quy tắc và giải thích đáp án. Danh mục hỗ trợ tìm kiếm và lọc theo chủ điểm. Cách tổ chức tham khảo [DOL](https://www.dolenglish.vn/blog/web-hoc-ngu-phap-tieng-anh) và [British Council](https://learnenglish.britishcouncil.org/free-resources/grammar).
+Ngữ pháp có 118 chủ điểm với 455 câu luyện, gồm 57 chủ điểm ban đầu, 37 chủ điểm theo sách và 24 chủ điểm thực hành bổ sung cho tám lộ trình. Mỗi bài nhỏ gồm hai câu luyện trong cùng chủ điểm, có quy tắc và giải thích đáp án. Danh mục hỗ trợ tìm kiếm và lọc theo chủ điểm. Cách tổ chức tham khảo [DOL](https://www.dolenglish.vn/blog/web-hoc-ngu-phap-tieng-anh) và [British Council](https://learnenglish.britishcouncil.org/free-resources/grammar).
 
 Speaking có 240 hội thoại bốn lượt. Người học chọn vai và thu âm hai lượt. Vosk nhận dạng trên thiết bị rồi đối chiếu lời đọc với câu mẫu theo số từ thêm, thiếu và thay thế. Điểm khớp từ chưa đánh giá âm vị, trọng âm hay ngữ điệu. Mức hoàn thành mặc định 80% ở cả hai lượt. Lần đầu tải mô hình tiếng Anh khoảng 41 MB. HTTPS hoặc địa chỉ 127.0.0.1 cùng quyền micro là điều kiện để ghi âm. Bản thu được xử lý trong trình duyệt. [Vosk Browser](https://github.com/ccoreilly/vosk-browser)
 
@@ -83,12 +83,12 @@ Tham khảo luồng nghe chép và shadowing của [Parroto](https://parroto.app
 
 | Nội dung khảo sát | Chức năng trong TN |
 | --- | --- |
-| Bộ thẻ theo chủ đề và trình độ | 25 bộ với 375 mục theo chủ đề. Tổng kho 4.226 đầu mục riêng biệt, gồm từ và cụm từ. Nhãn mức của các bộ biên tập là gợi ý học tập. |
+| Bộ thẻ theo chủ đề và trình độ | 45 bộ với 675 mục theo chủ đề. Tổng kho 4.526 từ và cụm từ riêng biệt. 300 cụm từ mới có câu ví dụ riêng khi tra cứu, lật thẻ và lưu vào sổ tay. Mức A1–B2 của các bộ là gợi ý học tập. |
 | Lật thẻ và ôn tập | Lật thẻ, phát âm bằng giọng đọc của trình duyệt và ôn nghĩa. |
 | Lưu từ trong ngữ cảnh | Bấm từ trong bản chép lời hoặc bài đọc, xem nghĩa và lưu từ cùng câu gốc vào sổ tay. Từ chưa có nghĩa cần được người học bổ sung. |
 | Ôn từ đến hạn | Lịch mặc định lần nhớ đầu sau một ngày, các lần nhớ sau nhân đôi khoảng cách tối đa 60 ngày. Chưa nhớ thì gặp lại sau 10 phút. Lịch này là quy tắc ban đầu, chưa hiệu chỉnh bằng dữ liệu người học. |
 | Trò chơi | Nghe viết từ, nhìn nghĩa chọn từ và xếp câu. Có kết quả và danh sách cần ôn sau lượt. |
-| Đọc và nghe | Tám bài đọc nguyên bản theo tám lộ trình, 48 câu có bản dịch và mốc thời gian âm thanh. Bấm nghe từng câu, chỉnh tốc độ, ẩn dịch và tra từ ngay trong bài. |
+| Đọc và nghe | 32 bài theo tám lộ trình, gồm 170 câu có bản dịch và mốc để nghe từng câu. Trong 24 bài bổ sung, người học trả lời hai câu hỏi, xem giải thích và thử một nhiệm vụ nói, viết hoặc vận động phù hợp với lứa tuổi. |
 | Podcast và nghe liên tục | Danh sách phát 30 hội thoại của mỗi lộ trình, tự chuyển bài, hiện lượt nói đang phát, bấm tua đến lượt nói. |
 | Shadowing và dictation | Đã có nghe chép từng câu, lặp câu, chỉnh tốc độ và thu âm đối chiếu với lời mẫu. |
 | Bài yêu thích | Đánh dấu bài, mở lại từ thư viện, lưu riêng theo tài khoản. |
@@ -105,7 +105,13 @@ Nguồn khảo sát
 Sổ tay, lịch ôn và bài yêu thích dùng API tiến độ hiện có, lưu riêng từng tài khoản trong SQLite/D1. Dữ liệu học viên và mô hình AI được lưu trong thư mục dữ liệu người dùng. Git chỉ theo dõi source và học liệu tĩnh.
 
 
-Trang thư viện có đường dẫn #library, giao diện riêng theo desktop/mobile, tìm đồng thời từ vựng và bài của lộ trình đang chọn. Đóng bài học sẽ trở về thư viện. Bộ source được quản lý tại https://github.com/ducthong12/english_course.
+Trang **Thư viện** (`#library`) cho phép tìm theo tên bài, từ tiếng Anh hoặc nghĩa tiếng Việt. Chọn một kỹ năng để xem danh sách bài của lộ trình hiện tại, hoặc chọn **Từ điển Anh – Việt** để tra toàn bộ kho từ. Kết quả chia thành các trang 12 mục. Đóng bài học sẽ trở về danh sách đang xem.
+
+Trong **Sổ tay của tôi**, người học có thể lọc theo lộ trình và tìm theo câu ngữ cảnh. **Tự viết từ** chọn tối đa tám từ trong kết quả đã lọc, hiện nghĩa đã lưu và yêu cầu gõ lại từ tiếng Anh. Lịch ôn được cập nhật qua thao tác **Ôn từ đến hạn**. Sau mỗi trò chơi hoặc lượt tự viết, nút **Luyện lại câu sai** mở một lượt chỉ gồm những câu vừa trả lời sai. Bài xếp câu dùng câu mẫu thuộc lộ trình đang học.
+
+Thiết kế bài tự viết vận dụng kết quả nghiên cứu về việc chủ động nhớ lại từ vựng. [Karpicke và Roediger, 2008](https://pubmed.ncbi.nlm.nih.gov/18276894/)
+
+Bộ source được quản lý tại https://github.com/ducthong12/english_course.
 
 ## Hướng dẫn triển khai
 

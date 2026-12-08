@@ -484,14 +484,21 @@ async function chat() {
 }
 function route() {
   const route = location.hash.slice(1) || "home";
+  const inLibrary = route === "library" || route === "podcasts";
   document
     .querySelectorAll("nav a")
-    .forEach((a) => a.classList.toggle("active", a.dataset.nav === route));
-  $("#dashboardPage").hidden = route === "library";
-  $("#libraryPage").hidden = route !== "library";
-  if (route === "library") {
+    .forEach((a) =>
+      a.classList.toggle(
+        "active",
+        a.dataset.nav === (inLibrary ? "library" : route),
+      ),
+    );
+  $("#dashboardPage").hidden = inLibrary;
+  $("#libraryPage").hidden = !inLibrary;
+  if (inLibrary) {
     if (modal.open) modal.close();
-    showLibraryPage();
+    if (route === "podcasts") showPodcasts();
+    else showLibraryPage();
   } else if (route === "tutor") view(route);
   else if (modal.open) modal.close();
 }

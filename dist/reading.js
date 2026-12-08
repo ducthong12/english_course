@@ -77,10 +77,7 @@ function openReading(lesson) {
           "</p></div></div>",
       )
       .join("") +
-    "</div><h3>" +
-    escapeHTML(r.question) +
-    "</h3>" +
-    choices(shuffled([r.answer, ...r.others])) +
+    '</div><section id="readingQuiz"></section>' +
     result;
   // The native player supplies reliable play/pause controls while sentence seeking reuses its timeline.
   goBack("listen");
@@ -113,40 +110,75 @@ function openReading(lesson) {
           player.currentTime >= times[i] && player.currentTime < times[i + 1],
         ),
       );
-  let passed = false,
-    first = true;
-  content.querySelectorAll("[data-answer]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        if (passed) return;
-        const ok = b.textContent === r.answer;
-        if (first) {
-          recordAttempt(
-            {
-              level: r.level,
-              skill: "listen",
-              lessonId: lesson.id,
-              topic: "comprehension",
-            },
-            ok,
+  const questions = r.questions || [r];
+  const quizBox = $("#readingQuiz");
+  function showQuestion(index) {
+    const q = questions[index];
+    const last = index === questions.length - 1;
+    quizBox.innerHTML =
+      (questions.length > 1
+        ? `<small>Câu ${index + 1} / ${questions.length}</small>`
+        : "") +
+      `<h3 tabindex="-1">${escapeHTML(q.question)}</h3>` +
+      choices(shuffled([q.answer, ...q.others]));
+    feedback("");
+    if (index) quizBox.querySelector("h3").focus();
+    let first = true,
+      passed = false;
+    quizBox.onclick = async (event) => {
+      const button = event.target.closest("[data-answer]");
+      if (!button || passed) return;
+      const ok = button.textContent === q.answer;
+      if (first) {
+        recordAttempt(
+          {
+            level: r.level,
+            skill: "listen",
+            lessonId: lesson.id,
+            questionId: index ? lesson.id + "-q" + (index + 1) : lesson.id,
+            topic: "comprehension",
+          },
+          ok,
+        );
+        first = false;
+      }
+      if (!ok) {
+        feedback("Thử đọc hoặc nghe lại đoạn văn nhé.");
+        return;
+      }
+      passed = true;
+      try {
+        if (last) await save({ completed: [lesson.id] });
+        if (!button.isConnected) return;
+        quizBox.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        feedback(
+          ["Chính xác!", q.why, last && "Đã lưu tiến độ bài đọc và nghe."]
+            .filter(Boolean)
+            .join(" "),
+        );
+        if (!last) {
+          const next = document.createElement("button");
+          next.className = "primary";
+          next.textContent = "Câu tiếp theo";
+          next.onclick = () => {
+            next.remove();
+            showQuestion(index + 1);
+          };
+          content.append(next);
+          next.focus();
+        } else if (r.task) {
+          content.insertAdjacentHTML(
+            "beforeend",
+            `<div class="rule"><strong>Thử vận dụng</strong><p>${escapeHTML(r.task)}</p></div>`,
           );
-          first = false;
         }
-        if (!ok) {
-          feedback("Thử đọc hoặc nghe lại đoạn văn nhé.");
-          return;
-        }
-        passed = true;
-        try {
-          await save({ completed: [lesson.id] });
-          if (b.isConnected)
-            feedback("Chính xác! Đã lưu tiến độ bài đọc và nghe.");
-        } catch (e) {
-          passed = false;
-          handleError(e);
-        }
-      }),
-  );
+      } catch (e) {
+        passed = false;
+        if (button.isConnected) handleError(e);
+      }
+    };
+  }
+  showQuestion(0);
 }
 function openListeningQueue() {
   studyShell("Nghe liên tục");
@@ -322,7 +354,7 @@ async function openBookmarks() {
             "</strong><small>" +
             escapeHTML(labels[r.level]) +
             " · " +
-            escapeHTML(skills[r.skill]) +
+            escapeHTML(r.skill === "podcast" ? "Video podcast" : skills[r.skill]) +
             "</small></button>",
         )
         .join("") || "<p>Mở một bài học rồi bấm ngôi sao để lưu vào đây.</p>";
@@ -331,6 +363,7 @@ async function openBookmarks() {
         (b.onclick = async () => {
           const r = rows[Number(b.dataset.bookmark)];
           await choose(r.level);
+          if (r.skill === "podcast") return openPodcast(r.id);
           openCatalogLesson(r.skill, r.id);
         }),
     );

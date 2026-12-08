@@ -6,6 +6,7 @@ import http.client
 import json
 import os
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -143,7 +144,41 @@ class Classroom(SimpleHTTPRequestHandler):
             return self.send_json(200, {"app": "lingo-classroom", "aiReady": READY.is_set()})
         if self.path.startswith("/api/"):
             return self.account_request()
+        # Browsers seek within lesson recordings using single byte ranges.
+        requested_range = self.headers.get("Range", "")
+        if requested_range and not self.headers.get("If-Range"):
+            path = Path(self.translate_path(self.path))
+            match = re.fullmatch(r"bytes=([0-9]{0,19})-([0-9]{0,19})", requested_range)
+            if match and any(match.groups()) and path.suffix.lower() in {".mp3", ".mp4"} and path.is_file():
+                return self.send_media_range(path, *match.groups())
         super().do_GET()
+
+    def send_media_range(self, path, first, last):
+        with path.open("rb") as media:
+            size = os.fstat(media.fileno()).st_size
+            start = int(first) if first else max(0, size - int(last))
+            end = min(int(last), size - 1) if first and last else size - 1
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            length = end - start + 1
+            self.send_response(206)
+            self.send_header("Content-Type", self.guess_type(str(path)))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Content-Length", str(length))
+            self.end_headers()
+            media.seek(start)
+            with contextlib.suppress(ConnectionError):
+                while length > 0:
+                    block = media.read(min(length, 64 * 1024))
+                    if not block:
+                        break
+                    self.wfile.write(block)
+                    length -= len(block)
 
     def account_request(self):
         if self.headers.get("Host") != f"127.0.0.1:{PORT}" or (
@@ -226,6 +261,8 @@ class Classroom(SimpleHTTPRequestHandler):
 
 class LocalServer(ThreadingHTTPServer):
     allow_reuse_address = False
+    # Several tabs can request the course scripts at the same time.
+    request_queue_size = 64
 
     def server_bind(self):
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):

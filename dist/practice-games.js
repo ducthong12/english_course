@@ -1,7 +1,5 @@
 const gameSentences = () => {
-  const all = Object.values(window.units)
-    .flat()
-    .map((row) => row[4]);
+  const all = window.units[level].map((row) => row[4]);
   return shuffled([...new Set(all)])
     .filter((s) => s.split(/ +/).length >= 4 && s.split(/ +/).length <= 14)
     .slice(0, 8);
@@ -12,42 +10,58 @@ function openPracticeGames() {
     '<p>Chọn một cách luyện. Mỗi lượt có 8 câu, có thể chơi lại với bộ câu mới.</p><button class="libItem" id="spellGame"><strong>Nghe và viết từ</strong>Nghe phát âm rồi tự gõ từ tiếng Anh.</button><button class="libItem" id="meaningGame"><strong>Nhìn nghĩa chọn từ</strong>Chọn từ khớp với nghĩa tiếng Việt.</button><button class="libItem" id="sentenceGame"><strong>Xếp câu</strong>Chạm các mảnh từ để tạo lại câu mẫu.</button>';
   $("#spellGame").onclick = () => wordGame("spell");
   $("#meaningGame").onclick = () => wordGame("meaning");
-  $("#sentenceGame").onclick = sentenceGame;
+  $("#sentenceGame").onclick = () => sentenceGame();
 }
-function wordGame(mode) {
+function wordGame(mode, practiceDeck) {
   const band =
     { Kids3: "A1", Kids6: "A1", Office: "B1", IELTS: "B2" }[level] || level;
   const pool = window.lexicon.filter(
     (w) => w[2] === band && !w[0].includes(" "),
   );
-  const deck = shuffled(pool).slice(0, 8);
+  const deck = practiceDeck || shuffled(pool).slice(0, 8);
+  const title = {
+    spell: "Nghe và viết từ",
+    meaning: "Nhìn nghĩa chọn từ",
+    recall: "Tự viết từ trong sổ tay",
+  }[mode];
   let index = 0,
     score = 0,
     wrong = [];
   function draw() {
     if (index === deck.length) {
-      finishGame(score, deck.length, wrong);
+      finishGame(
+        score,
+        deck.length,
+        wrong.map((w) => w[0] + " · " + w[1]),
+        () => wordGame(mode, shuffled(wrong)),
+        mode === "recall" ? openNotebook : openPracticeGames,
+      );
       return;
     }
     const w = deck[index],
-      options = shuffled([
-        w,
-        ...shuffled(pool.filter((x) => x[0] !== w[0] && x[1] !== w[1])).slice(
-          0,
-          2,
-        ),
-      ]);
-    studyShell(mode === "spell" ? "Nghe và viết từ" : "Nhìn nghĩa chọn từ");
+      options =
+        mode === "meaning"
+          ? shuffled([
+              w,
+              ...shuffled(
+                pool.filter((x) => x[0] !== w[0] && x[1] !== w[1]),
+              ).slice(0, 2),
+            ])
+          : [];
+    studyShell(title);
     content.innerHTML =
       "<small>Câu " +
       (index + 1) +
       " / " +
       deck.length +
       " · " +
-      band +
+      (mode === "recall" ? "Sổ tay cá nhân" : band) +
       "</small>" +
-      (mode === "spell"
-        ? '<button class="primary" id="gameHear">▶ Nghe từ</button><form id="spellForm"><label class="field">Từ bạn nghe được<input id="spellInput" required autocomplete="off"></label><button class="secondary">Kiểm tra</button></form>'
+      (mode !== "meaning"
+        ? (mode === "spell"
+            ? '<button class="primary" id="gameHear">▶ Nghe từ</button>'
+            : '<h3 class="recallPrompt">' + escapeHTML(w[1]) + "</h3>") +
+          '<form id="spellForm"><label class="field">Từ hoặc cụm từ tiếng Anh<input id="spellInput" required autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="secondary">Kiểm tra</button></form>'
         : "<h3>" +
           escapeHTML(w[1]) +
           "</h3>" +
@@ -58,20 +72,24 @@ function wordGame(mode) {
       if (checked) return;
       checked = true;
       if (ok) score++;
-      else wrong.push(w[0] + " · " + w[1]);
+      else wrong.push(w);
+      content
+        .querySelectorAll("#spellForm input, #spellForm button, [data-answer]")
+        .forEach((el) => (el.disabled = true));
       $("#gameResult").textContent =
         (ok ? "Đúng rồi. " : "Lần sau thử lại nhé. ") + w[0] + " · " + w[1];
       const b = document.createElement("button");
       b.className = "primary";
-      b.textContent = "Tiếp theo";
+      b.textContent = index + 1 === deck.length ? "Xem kết quả" : "Tiếp theo";
       b.onclick = () => {
         index++;
         draw();
       };
       content.append(b);
+      b.focus();
     }
-    if (mode === "spell") {
-      $("#gameHear").onclick = () => speak(w[0]);
+    if (mode !== "meaning") {
+      if (mode === "spell") $("#gameHear").onclick = () => speak(w[0]);
       $("#spellForm").onsubmit = (e) => {
         e.preventDefault();
         answer(
@@ -88,14 +106,19 @@ function wordGame(mode) {
   }
   draw();
 }
-function sentenceGame() {
-  const deck = gameSentences();
+function sentenceGame(deck = gameSentences()) {
   let index = 0,
     score = 0,
     wrong = [];
   function draw() {
     if (index === deck.length) {
-      finishGame(score, deck.length, wrong);
+      finishGame(
+        score,
+        deck.length,
+        wrong,
+        () => sentenceGame(shuffled(wrong)),
+        openPracticeGames,
+      );
       return;
     }
     const target = deck[index],
@@ -172,30 +195,44 @@ function sentenceGame() {
         (ok ? "Chính xác. " : "Đối chiếu câu mẫu. ") + target;
       const b = document.createElement("button");
       b.className = "primary";
-      b.textContent = "Tiếp theo";
+      b.textContent = index + 1 === deck.length ? "Xem kết quả" : "Tiếp theo";
       b.onclick = () => {
         index++;
         draw();
       };
       content.append(b);
+      b.focus();
     };
     paint();
   }
   draw();
 }
-function finishGame(score, total, wrong) {
+function finishGame(score, total, wrong, retry, back) {
   studyShell("Kết quả lượt luyện");
   content.innerHTML =
-    "<h3>" +
+    '<div class="gameScore"><strong>' +
     score +
     " / " +
     total +
-    " câu đúng</h3>" +
+    '</strong><span>Câu trả lời đúng</span><progress aria-label="Tỷ lệ trả lời đúng" max="' +
+    total +
+    '" value="' +
+    score +
+    '"></progress></div>' +
     (wrong.length
-      ? "<p>Cần ôn lại</p><ul>" +
+      ? '<h3>Cần ôn lại</h3><ul class="missedList">' +
         wrong.map((w) => "<li>" + escapeHTML(w) + "</li>").join("") +
         "</ul>"
       : "<p>Bạn đã hoàn thành tốt cả lượt.</p>") +
-    '<button class="primary" id="againGame">Chơi lượt mới</button>';
-  $("#againGame").onclick = openPracticeGames;
+    '<div class="actionRow">' +
+    (wrong.length
+      ? '<button class="primary" id="retryMissed">Luyện lại ' +
+        wrong.length +
+        " câu sai</button>"
+      : "") +
+    '<button class="secondary" id="againGame">' +
+    (back === openNotebook ? "Về sổ tay" : "Chọn trò chơi") +
+    "</button></div>";
+  if (wrong.length) $("#retryMissed").onclick = retry;
+  $("#againGame").onclick = back;
 }

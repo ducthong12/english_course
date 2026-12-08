@@ -1490,3 +1490,140 @@ audio {
   font-size: 24px;
   letter-spacing: -0.7px;
 }
+
+.libraryQuery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 27%);
+  gap: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #e6eddf;
+}
+.libraryQuery input, .libraryQuery select { min-height: 46px; }
+.libraryShortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.libraryShortcuts button {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-content: center;
+  column-gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #d6dfd2;
+  background: #fff;
+  text-align: left;
+}
+.libraryShortcuts img {
+  grid-row: span 2;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: #f1f2e6;
+  border-radius: 10px;
+}
+.libraryShortcuts strong { align-self: end; }
+.libraryShortcuts small, .searchHit small { color: #506a59; }
+.podcastLink {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: 16px 24px;
+  color: white;
+  background: #194a39;
+  border-radius: 16px;
+  text-decoration: none;
+}
+.podcastLink:hover { background: #285b48; }
+.podcastLink img { width: 60px; height: 60px; object-fit: contain; }
+.podcastLink strong { font-size: 22px; }
+.podcastLink p { margin: 4px 0 0; color: #e2efdf; font-size: 14px; }
+.podcastLink span { margin-left: auto; font-size: 26px; }
+.podcastFilters { grid-template-columns: 2fr 1fr 1fr 1.5fr; }
+.podcastFilters .field { min-width: 0; }
+.podcastResults { margin-top: 24px; }
+#podList { padding-bottom: 40px; }
+.podcastCard { display: flex; flex-direction: column; }
+.podcastCard > div:last-child { padding: 16px; }
+.podcastCard h2 { margin: 6px 0; }
+.podCover {
+  width: 100%;
+  aspect-ratio: 16/9;
+  position: relative;
+  background: #e2eaf2 url("art/speaking.webp") center / auto 70% no-repeat;
+}
+.podCover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.podCover small {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: #12231edb;
+  color: white;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.podPlayer { border: 0; width: 100%; min-height: 200px; aspect-ratio: 16/9; border-radius: 10px; }
+@media (max-width: 920px) {
+  .podcastFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .podcastLink { padding: 14px; gap: 10px; }
+  .podcastLink img { width: 44px; height: 44px; }
+  .podcastLink strong { font-size: 19px; }
+  .libraryQuery.podcastFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .podcastFilters .field:first-child, .podcastFilters .field:last-child { grid-column: 1 / -1; }
+}
+#libraryBrowse { padding-bottom: 36px; }
+#libraryBrowse > h2 { margin: 0 0 16px; }
+.resultsHead, .resultPager, .searchHit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.resultsHead { margin-bottom: 16px; }
+.resultsHead h2 { margin: 0; }
+.searchHit {
+  background: white;
+  border: 1px solid #d6dfd2;
+  border-radius: 12px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.searchHit small { display: block; margin-top: 4px; }
+.searchHit:hover, .libraryShortcuts button:hover { border-color: #799572; }
+.hitType {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #edf1e7;
+  font-size: 12px;
+}
+.resultPager { justify-content: center; margin-top: 18px; }
+.notebookPractice, .gameScore, .recallPrompt {
+  border-radius: 14px;
+  background: #e8efe1;
+  padding: 18px;
+}
+.notebookPractice p { margin: 0 0 12px; font-weight: 600; }
+.gameScore { display: grid; gap: 6px; }
+.gameScore strong { font-size: 32px; }
+.gameScore progress { width: 100%; height: 8px; accent-color: #386f50; }
+.missedList { margin: 0; padding-left: 24px; line-height: 1.7; }
+#spellForm { display: grid; gap: 12px; }
+@media (max-width: 730px) {
+  .libraryShortcuts button { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+  .libraryShortcuts strong { align-self: auto; }
+}
+@media (max-width: 520px) {
+  .libraryQuery { grid-template-columns: 1fr; gap: 10px; padding: 14px; }
+  .libraryShortcuts { gap: 6px; margin-bottom: 22px; }
+  .libraryShortcuts button { padding: 10px; }
+  .libraryShortcuts small { display: none; }
+  .libraryShortcuts img { width: 36px; height: 36px; }
+}
